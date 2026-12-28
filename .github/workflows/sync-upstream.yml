@@ -1,0 +1,31 @@
+name: Sync fork with upstream
+
+# GitHub does not keep forks in sync automatically. Once a day this workflow
+# asks GitHub to merge the parent repository's default branch into this fork.
+on:
+  schedule:
+    # GitHub Actions cron uses UTC. 00:23 UTC = 08:23 Beijing time.
+    - cron: "23 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-fork-with-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Merge upstream into the fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          branch="${BRANCH:-main}"
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/merge-upstream" \
+            -f "branch=${branch}" \
+            --jq '"merge_type=\(.merge_type) base=\(.base_branch) message=\(.message)"'
